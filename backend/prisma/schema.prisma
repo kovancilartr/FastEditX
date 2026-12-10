@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Preset {
+  id                 String     @id @default(cuid())
+  name               String
+  description        String?
+  editMode           String     @default("SPEED_SILENCE") // CUT | SPEED_SILENCE
+  silenceThreshold   Float      @default(0.04)
+  motionThreshold    Float      @default(0.02)
+  useMotionDetection Boolean    @default(true)
+  silentSpeed        Float      @default(4.0)
+  marginSec          Float      @default(0.2)
+  marginBeforeSec    Float      @default(0.15)
+  marginAfterSec     Float      @default(0.25)
+  minSilenceSec      Float      @default(0.4)
+  normalizeAudio     Boolean    @default(true)
+  denoiseAudio       Boolean    @default(true)
+  denoiseEngine      String     @default("FFMPEG") // FFMPEG | AI_STUDIO
+  audioProfile       String     @default("NATURAL") // NATURAL | STUDIO_VOICE | PODCAST_WARM
+  removeFillers      Boolean    @default(false)
+  customFillerWords  String?    // Comma-separated custom watch words (e.g. "hani,yani,şimdi")
+  outputYoutube      Boolean    @default(true)
+  outputTiktok       Boolean    @default(true)
+  burnSubtitles      Boolean    @default(false)
+  subtitleTheme      String     @default("HORMOZI") // HORMOZI | MINIMAL | NEON | BOXED
+  subtitlePosition   String     @default("BOTTOM")  // TOP | CENTER | BOTTOM
+  useChannelLogo     Boolean    @default(false)
+  useIntro           Boolean    @default(false)
+  useOutro           Boolean    @default(false)
+  tiktokHeaderText   String?
+  isDefault          Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  jobs               VideoJob[]
+}
+
+model VideoJob {
+  id                 String   @id @default(cuid())
+  title              String
+  originalFilename   String
+  rawPath            String
+  rawSizeBytes       Int
+  rawDurationSec     Float?
+  fps                Float?
+  timelineJson       String?
+  subtitlesJson      String?
+  fillerWarningsJson String?
+  aiSeoJson          String?
+  shortsJson         String?
+  extraClipsJson     String?
+  status             String   @default("ANALYZING") // ANALYZING | REVIEW | PENDING | PROCESSING | COMPLETED | FAILED
+  progress           Int      @default(0)
+  currentStep        String?
+  errorMessage       String?
+  editMode           String   @default("SPEED_SILENCE")
+  silenceThreshold   Float    @default(0.04)
+  motionThreshold    Float    @default(0.02)
+  useMotionDetection Boolean  @default(true)
+  silentSpeed        Float    @default(4.0)
+  marginSec          Float    @default(0.2)
+  marginBeforeSec    Float    @default(0.15)
+  marginAfterSec     Float    @default(0.25)
+  minSilenceSec      Float    @default(0.4)
+  normalizeAudio     Boolean  @default(true)
+  denoiseAudio       Boolean  @default(true)
+  denoiseEngine      String   @default("FFMPEG")
+  audioProfile       String   @default("NATURAL") // NATURAL | STUDIO_VOICE | PODCAST_WARM
+  removeFillers      Boolean  @default(false)
+  customFillerWords  String?
+  outputYoutube      Boolean  @default(true)
+  outputTiktok       Boolean  @default(true)
+  burnSubtitles      Boolean  @default(false)
+  subtitleTheme      String   @default("HORMOZI")
+  subtitlePosition   String   @default("BOTTOM")
+  useChannelLogo     Boolean  @default(false)
+  useIntro           Boolean  @default(false)
+  useOutro           Boolean  @default(false)
+  tiktokHeaderText   String?
+  youtubePath        String?
+  youtubeDurationSec Float?
+  tiktokPath         String?
+  tiktokDurationSec  Float?
+  processingMs       Int?
+  presetId           String?
+  preset             Preset?  @relation(fields: [presetId], references: [id], onDelete: SetNull)
+  logs               JobLog[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model JobLog {
+  id         String   @id @default(cuid())
+  jobId      String
+  job        VideoJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  level      String   @default("INFO") // INFO | WARN | ERROR
+  step       String
+  message    String
+  durationMs Int?
+  command    String?
+  exitCode   Int?
+  stderrTail String?
+  metaJson   String?
+  createdAt  DateTime @default(now())
+
+  @@index([jobId, createdAt])
+}

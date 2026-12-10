@@ -1,0 +1,35 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# Node & Builds
+node_modules/
+backend/dist/
+frontend/.next/
+frontend/out/
+desktop/src-tauri/target/
+
+# Python Venv
+backend/venv/
+**/__pycache__/
+*.pyc
+
+# Database & Local Secrets
+.env
+backend/.env
+frontend/.env.local
+backend/prisma/*.db
+backend/prisma/*.db-journal
+
+# User Media & Storage Outputs
+storage/raw/*
+storage/processed/*
+storage/logs/*
+storage/assets/bin/*.mp4
+storage/assets/bin/*.mov
+storage/assets/bin/*.mkv
+!storage/raw/.gitkeep
+!storage/processed/.gitkeep
+!storage/logs/.gitkeep

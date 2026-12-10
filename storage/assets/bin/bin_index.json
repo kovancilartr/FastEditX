@@ -1,0 +1,42 @@
+[
+  {
+    "id": "bin_1796918506164_u6hc",
+    "name": "Kovancilar_Outro_1_Iddiali_9x16",
+    "filename": "bin_1796918506053_9e53.mp4",
+    "durationSec": 6.5,
+    "sizeMb": 3.84,
+    "createdAt": "2026-12-10T16:01:46.164Z"
+  },
+  {
+    "id": "bin_1796864721212_ggh8",
+    "name": "Kovancilar_Outro_3_Neon_9x16",
+    "filename": "bin_1796864721103_tjd9.mp4",
+    "durationSec": 6.5,
+    "sizeMb": 3.73,
+    "createdAt": "2026-12-10T01:05:21.212Z"
+  },
+  {
+    "id": "bin_1796864234651_gogd",
+    "name": "Kovancilar_Matematik_Intro_9x16",
+    "filename": "bin_1796864234548_dpsj.mp4",
+    "durationSec": 5.5,
+    "sizeMb": 3.69,
+    "createdAt": "2026-12-10T00:57:14.651Z"
+  },
+  {
+    "id": "bin_1796864170221_vt9m",
+    "name": "Kovancilar_Matematik_Outro_9x16",
+    "filename": "bin_1796864170141_c2ax.mp4",
+    "durationSec": 6.5,
+    "sizeMb": 3.65,
+    "createdAt": "2026-12-10T00:56:10.221Z"
+  },
+  {
+    "id": "tpl_outro_huzurlu",
+    "name": "🌿 Outro • Huzurlu Lo-Fi (6.5s)",
+    "filename": "Kovancilar_Outro_2_Huzurlu_9x16.mp4",
+    "durationSec": 6.5,
+    "sizeMb": 3.86,
+    "createdAt": "2026-12-10T00:00:00.000Z"
+  }
+]

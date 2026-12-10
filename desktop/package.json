@@ -1,0 +1,16 @@
+{
+  "name": "fasteditx-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FastEditX Native Desktop Studio (Tauri v2)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:mac": "tauri build --bundles app,dmg",
+    "icon": "tauri icon ../storage/assets/app-icon.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}
