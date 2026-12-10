@@ -4,11 +4,13 @@ import {
   DiagnosticReport,
   FillerWarningItem,
   MediaBinItem,
+  MusicTrackItem,
   OllamaStatus,
   Preset,
   ShortClip,
   SubtitleCaption,
   SystemMetrics,
+  TimelineMarker,
   TimelineSegment,
   VideoJob,
 } from '@/types/fasteditx';
@@ -282,16 +284,22 @@ export async function updateJobSettings(
     minSilenceSec: number;
     denoiseAudio: boolean;
     denoiseEngine: 'FFMPEG' | 'AI_STUDIO';
+    audioProfile: 'NATURAL' | 'STUDIO_VOICE' | 'PODCAST_WARM';
     normalizeAudio: boolean;
     removeFillers: boolean;
+    customFillerWords: string;
     outputYoutube: boolean;
     outputTiktok: boolean;
     burnSubtitles: boolean;
-    subtitleTheme: 'HORMOZI' | 'MINIMAL' | 'NEON' | 'BOXED';
-    subtitlePosition: 'TOP' | 'CENTER' | 'BOTTOM';
+    subtitleTheme: 'KARAOKE_POP' | 'PILL_BOX' | 'HORMOZI' | 'MINIMAL' | 'NEON' | 'BOXED';
+    subtitlePosition: 'TOP' | 'CENTER' | 'OBS_SAFE' | 'BOTTOM';
     useChannelLogo: boolean;
     useIntro: boolean;
     useOutro: boolean;
+    bgMusicFile: string;
+    bgMusicVolume: number;
+    bgMusicAutoDuck: boolean;
+    colorProfile: 'NATURAL' | 'CRISP_EDU' | 'WARM_STUDIO' | 'HIGH_CONTRAST';
     tiktokHeaderText: string;
     skipReanalyze: boolean;
   }>,
@@ -427,5 +435,41 @@ export async function scanFillerWarnings(
     body: JSON.stringify({ customWords }),
   });
   if (!res.ok) throw new Error('Dolgu ve uyarı kelimeleri taranamadı');
+  return res.json();
+}
+
+export async function saveJobMarkers(
+  jobId: string,
+  markers: TimelineMarker[],
+): Promise<VideoJob> {
+  const res = await fetch(`${API_BASE}/jobs/${jobId}/markers`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ markers }),
+  });
+  if (!res.ok) throw new Error('İşaretçiler kaydedilemedi');
+  return res.json();
+}
+
+export async function fetchMusicTracks(): Promise<MusicTrackItem[]> {
+  const res = await fetch(`${API_BASE}/presets/music`, { cache: 'no-store' });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export function getMusicStreamUrl(filename: string): string {
+  return `${API_BASE}/presets/music/${encodeURIComponent(filename)}/stream`;
+}
+
+export async function uploadMusicTrack(
+  file: File,
+): Promise<{ filename: string; sizeKb: number }> {
+  const fd = new FormData();
+  fd.append('music', file);
+  const res = await fetch(`${API_BASE}/presets/music`, {
+    method: 'POST',
+    body: fd,
+  });
+  if (!res.ok) throw new Error('Müzik dosyası yüklenemedi');
   return res.json();
 }

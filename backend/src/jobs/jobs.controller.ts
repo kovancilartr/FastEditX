@@ -106,6 +106,12 @@ export class JobsController {
       useChannelLogo: parseBool(body.useChannelLogo, false),
       useIntro: parseBool(body.useIntro, false),
       useOutro: parseBool(body.useOutro, false),
+      bgMusicFile: body.bgMusicFile || undefined,
+      bgMusicVolume:
+        body.bgMusicVolume !== undefined ? parseNum(body.bgMusicVolume, 0.14) : undefined,
+      bgMusicAutoDuck:
+        body.bgMusicAutoDuck !== undefined ? parseBool(body.bgMusicAutoDuck, true) : undefined,
+      colorProfile: body.colorProfile || 'NATURAL',
       tiktokHeaderText: body.tiktokHeaderText,
       presetId: body.presetId,
     });
@@ -137,6 +143,11 @@ export class JobsController {
     @Body() body: { customWords?: string },
   ) {
     return this.jobsService.scanFillerWarnings(id, body?.customWords);
+  }
+
+  @Put(':id/markers')
+  updateMarkers(@Param('id') id: string, @Body('markers') markers: any[]) {
+    return this.jobsService.updateMarkers(id, markers);
   }
 
   @Post(':id/ai-studio')

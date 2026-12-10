@@ -68,23 +68,57 @@ export interface DiagnosticReport {
 
 export type TransitionEffect =
   | 'none'
+  | 'hblur'
+  | 'hlwind'
+  | 'hrwind'
+  | 'vuwind'
+  | 'vdwind'
+  | 'custom_glitch'
+  | 'custom_flash'
+  | 'custom_whip'
   | 'fade'
   | 'fadeblack'
   | 'fadewhite'
+  | 'fadegrays'
+  | 'fadefast'
   | 'dissolve'
   | 'slideleft'
   | 'slideright'
   | 'slideup'
+  | 'slidedown'
   | 'wipeleft'
   | 'wiperight'
+  | 'wipeup'
+  | 'wipedown'
   | 'smoothleft'
+  | 'smoothright'
+  | 'smoothup'
+  | 'smoothdown'
   | 'coverleft'
+  | 'coverright'
+  | 'coverup'
+  | 'coverdown'
+  | 'revealleft'
+  | 'revealright'
+  | 'revealup'
+  | 'revealdown'
   | 'zoomin'
   | 'circleopen'
   | 'circleclose'
+  | 'circlecrop'
+  | 'rectcrop'
   | 'radial'
   | 'pixelize'
   | 'squeezeh'
+  | 'squeezev'
+  | 'diagtl'
+  | 'diagtr'
+  | 'diagbl'
+  | 'diagbr'
+  | 'horzopen'
+  | 'vertopen'
+  | 'hlslice'
+  | 'vuslice'
   | 'vertblinds';
 
 export type SfxEffect =
@@ -121,6 +155,22 @@ export interface FillerWarningItem {
 }
 
 export type AudioProfile = 'NATURAL' | 'STUDIO_VOICE' | 'PODCAST_WARM';
+export type ColorProfile = 'NATURAL' | 'CRISP_EDU' | 'WARM_STUDIO' | 'HIGH_CONTRAST';
+export type ZoomFocus = 'center' | 'top' | 'middle' | 'bottom';
+
+export interface TimelineMarker {
+  id: string;
+  timeSec: number;
+  label: string;
+  color: 'cyan' | 'emerald' | 'amber' | 'rose';
+}
+
+export interface MusicTrackItem {
+  filename: string;
+  label: string;
+  sizeKb: number;
+  durationSec: number;
+}
 
 export interface TimelineSegment {
   id: string;
@@ -133,6 +183,8 @@ export interface TimelineSegment {
   transition?: TransitionEffect;
   transitionDuration?: number;
   zoom?: number;
+  zoomFocus?: ZoomFocus;
+  freezeEndSec?: number;
   sfx?: SfxEffect;
   sfxVolume?: number;
   callout?: CalloutType;
@@ -214,11 +266,15 @@ export interface Preset {
   outputYoutube: boolean;
   outputTiktok: boolean;
   burnSubtitles: boolean;
-  subtitleTheme?: 'HORMOZI' | 'MINIMAL' | 'NEON' | 'BOXED';
-  subtitlePosition?: 'TOP' | 'CENTER' | 'BOTTOM';
+  subtitleTheme?: 'KARAOKE_POP' | 'PILL_BOX' | 'HORMOZI' | 'MINIMAL' | 'NEON' | 'BOXED';
+  subtitlePosition?: 'TOP' | 'CENTER' | 'OBS_SAFE' | 'BOTTOM';
   useChannelLogo: boolean;
   useIntro?: boolean;
   useOutro?: boolean;
+  bgMusicFile?: string | null;
+  bgMusicVolume?: number;
+  bgMusicAutoDuck?: boolean;
+  colorProfile?: ColorProfile;
   tiktokHeaderText: string | null;
   isDefault: boolean;
 }
@@ -237,6 +293,7 @@ export interface VideoJob {
   aiSeoJson?: string | null;
   shortsJson?: string | null;
   extraClipsJson?: string | null;
+  markersJson?: string | null;
   status: 'ANALYZING' | 'REVIEW' | 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   progress: number;
   currentStep: string | null;
@@ -259,11 +316,15 @@ export interface VideoJob {
   outputYoutube: boolean;
   outputTiktok: boolean;
   burnSubtitles: boolean;
-  subtitleTheme?: 'HORMOZI' | 'MINIMAL' | 'NEON' | 'BOXED';
-  subtitlePosition?: 'TOP' | 'CENTER' | 'BOTTOM';
+  subtitleTheme?: 'KARAOKE_POP' | 'PILL_BOX' | 'HORMOZI' | 'MINIMAL' | 'NEON' | 'BOXED';
+  subtitlePosition?: 'TOP' | 'CENTER' | 'OBS_SAFE' | 'BOTTOM';
   useChannelLogo: boolean;
   useIntro?: boolean;
   useOutro?: boolean;
+  bgMusicFile?: string | null;
+  bgMusicVolume?: number;
+  bgMusicAutoDuck?: boolean;
+  colorProfile?: ColorProfile;
   tiktokHeaderText: string | null;
   youtubePath: string | null;
   youtubeDurationSec: number | null;

@@ -392,6 +392,86 @@ export class PresetsController {
     return { deleted: true, id: clipId };
   }
 
+  private getMusicDir() {
+    const dir = path.join(this.storage.assetsDir, 'music');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  }
+
+  @Get('music')
+  listMusicTracks() {
+    const dir = this.getMusicDir();
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => /\.(wav|mp3|m4a|aac|ogg)$/i.test(f))
+      .sort();
+    return files.map((filename) => {
+      const fp = path.join(dir, filename);
+      const stat = fs.statSync(fp);
+      const pretty = filename
+        .replace(/^\d+_/, '')
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+      return {
+        filename,
+        label: pretty,
+        sizeKb: Math.round(stat.size / 1024),
+        durationSec: this.probeDurationSec(fp),
+      };
+    });
+  }
+
+  @Get('music/:filename/stream')
+  streamMusicTrack(@Param('filename') filename: string, @Res() res: Response) {
+    const safe = path.basename(filename);
+    const fp = path.join(this.getMusicDir(), safe);
+    if (!fs.existsSync(fp)) {
+      throw new NotFoundException('Müzik dosyası bulunamadı.');
+    }
+    return res.sendFile(path.resolve(fp));
+  }
+
+  @Post('music')
+  @UseInterceptors(
+    FileInterceptor('music', {
+      storage: diskStorage({
+        destination: (_req, _file, cb) => {
+          const configured = process.env.STORAGE_DIR || '../storage';
+          const base = path.isAbsolute(configured)
+            ? configured
+            : path.resolve(process.cwd(), configured);
+          const musicDir = path.join(base, 'assets', 'music');
+          if (!fs.existsSync(musicDir)) fs.mkdirSync(musicDir, { recursive: true });
+          cb(null, musicDir);
+        },
+        filename: (_req, file, cb) => {
+          const ext = path.extname(file.originalname) || '.mp3';
+          const baseName = file.originalname
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[^a-zA-Z0-9_-]/g, '_')
+            .slice(0, 40);
+          cb(null, `${baseName}_${Date.now().toString(36)}${ext}`);
+        },
+      }),
+      limits: { fileSize: 40 * 1024 * 1024 },
+    }),
+  )
+  uploadMusicTrack(@UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('Lütfen bir MP3/WAV ses dosyası seçin.');
+    return {
+      filename: file.filename,
+      sizeKb: Math.round(file.size / 1024),
+    };
+  }
+
+  @Delete('music/:filename')
+  deleteMusicTrack(@Param('filename') filename: string) {
+    const safe = path.basename(filename);
+    this.storage.deleteFileIfExists(path.join(this.getMusicDir(), safe));
+    return { deleted: true, filename: safe };
+  }
+
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.presetsService.remove(id);

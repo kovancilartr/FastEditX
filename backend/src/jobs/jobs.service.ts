@@ -29,6 +29,10 @@ export interface CreateJobOptions {
   useChannelLogo?: boolean;
   useIntro?: boolean;
   useOutro?: boolean;
+  bgMusicFile?: string | null;
+  bgMusicVolume?: number;
+  bgMusicAutoDuck?: boolean;
+  colorProfile?: string;
   tiktokHeaderText?: string;
   presetId?: string;
 }
@@ -124,6 +128,10 @@ export class JobsService implements OnModuleInit {
         useChannelLogo: opts.useChannelLogo ?? false,
         useIntro: opts.useIntro ?? false,
         useOutro: opts.useOutro ?? false,
+        bgMusicFile: opts.bgMusicFile || null,
+        bgMusicVolume: opts.bgMusicVolume ?? 0.14,
+        bgMusicAutoDuck: opts.bgMusicAutoDuck ?? true,
+        colorProfile: opts.colorProfile || 'NATURAL',
         tiktokHeaderText: opts.tiktokHeaderText || null,
         presetId: opts.presetId || null,
       },
@@ -187,6 +195,16 @@ export class JobsService implements OnModuleInit {
       where: { id },
       data: {
         extraClipsJson: JSON.stringify(clips || []),
+      },
+    });
+  }
+
+  async updateMarkers(id: string, markers: any[]) {
+    await this.findOne(id);
+    return this.prisma.videoJob.update({
+      where: { id },
+      data: {
+        markersJson: JSON.stringify(markers || []),
       },
     });
   }
@@ -296,6 +314,11 @@ export class JobsService implements OnModuleInit {
         useChannelLogo: opts.useChannelLogo ?? job.useChannelLogo,
         useIntro: opts.useIntro ?? job.useIntro,
         useOutro: opts.useOutro ?? job.useOutro,
+        bgMusicFile:
+          opts.bgMusicFile !== undefined ? opts.bgMusicFile || null : job.bgMusicFile,
+        bgMusicVolume: opts.bgMusicVolume ?? job.bgMusicVolume,
+        bgMusicAutoDuck: opts.bgMusicAutoDuck ?? job.bgMusicAutoDuck,
+        colorProfile: opts.colorProfile ?? job.colorProfile,
         tiktokHeaderText:
           opts.tiktokHeaderText !== undefined
             ? opts.tiktokHeaderText || null

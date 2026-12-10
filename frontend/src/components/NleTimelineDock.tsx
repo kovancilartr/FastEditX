@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import {
   ChainedClip,
   FillerWarningItem,
+  TimelineMarker,
   TimelineSegment,
 } from "@/types/fasteditx";
 
@@ -62,6 +63,8 @@ interface NleTimelineDockProps {
   onOpenSettings?: () => void;
   onOpenEffects?: (segId: string) => void;
   fillerWarnings?: FillerWarningItem[];
+  markers?: TimelineMarker[];
+  onDeleteMarker?: (id: string) => void;
   isPlaying?: boolean;
   readOnly?: boolean;
 }
@@ -179,6 +182,8 @@ export function NleTimelineDock({
   onOpenSettings,
   onOpenEffects,
   fillerWarnings = [],
+  markers = [],
+  onDeleteMarker,
   isPlaying = false,
   readOnly = false,
 }: NleTimelineDockProps) {
@@ -1109,6 +1114,37 @@ export function NleTimelineDock({
                 );
               })}
 
+              {/* User Bookmark Markers (Premiere/DaVinci M Key — Paket 4) */}
+              {markers.map((m) => {
+                const leftPct = ((preMainDur + m.timeSec) / totalDur) * 100;
+                const colorClass =
+                  m.color === "emerald"
+                    ? "bg-emerald-400"
+                    : m.color === "amber"
+                      ? "bg-amber-400"
+                      : m.color === "rose"
+                        ? "bg-rose-400"
+                        : "bg-cyan-400";
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      onSeek(m.timeSec);
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onDeleteMarker?.(m.id);
+                    }}
+                    title={`📌 ${m.label} (${fmtTimecode(m.timeSec)}) — Tıkla: git • Sağ tık: sil`}
+                    className={`absolute top-0.5 -translate-x-1/2 w-2.5 h-3 rounded-b-sm ${colorClass} hover:scale-125 transition-transform shadow z-30 cursor-pointer`}
+                    style={{ left: `${leftPct}%` }}
+                  />
+                );
+              })}
+
               {/* Yellow Filler / Watch-Word Warning Pins (Madde 3) */}
               {fillerWarnings.map((w) => {
                 const leftPct = ((preMainDur + w.startSec) / totalDur) * 100;
@@ -1556,11 +1592,33 @@ export function NleTimelineDock({
                           : ""
                       }`}
                     >
-                      {seg.transition && seg.transition !== "none" && (
-                        <span
-                          className="absolute left-0 top-0 bottom-0 w-1.5 bg-fuchsia-400 shadow-[0_0_6px_rgba(232,121,249,0.9)] pointer-events-none"
-                          title={`Geçiş: ${seg.transition}`}
-                        />
+                      {/* CapCut-style Cut-Point Transition Pill on left seam of non-CUT clips */}
+                      {segIdx > 0 && seg.action !== "CUT" && !isLifted && (
+                        seg.transition && seg.transition !== "none" ? (
+                          <span
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenEffects?.(seg.id);
+                            }}
+                            className="absolute left-0 top-0.5 px-1 py-0.5 rounded-r bg-fuchsia-500 hover:bg-fuchsia-400 text-[9px] font-black text-white shadow-[0_0_8px_rgba(232,121,249,0.9)] z-20 cursor-pointer"
+                            title={`Geçiş: ${seg.transition} (${seg.transitionDuration || 0.6}s) — değiştirmek için tıkla`}
+                          >
+                            ⚡
+                          </span>
+                        ) : !readOnly && widthPct * zoom > 2.4 ? (
+                          <span
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenEffects?.(seg.id);
+                            }}
+                            className="absolute left-0 top-0.5 px-1 py-0.5 rounded-r bg-slate-950/75 hover:bg-fuchsia-500 text-[8px] font-bold text-slate-400 hover:text-white border-y border-r border-slate-700/70 opacity-65 hover:opacity-100 z-20 cursor-pointer transition-all"
+                            title="Bu kesim noktasına hızlı geçiş efekti ekle (CapCut/Premiere)"
+                          >
+                            +⚡
+                          </span>
+                        ) : null
                       )}
                       {widthPct * zoom > 3.5 && (
                         <span className="text-[10px] font-bold text-white/95 truncate px-1 drop-shadow pointer-events-none">

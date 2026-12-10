@@ -28,7 +28,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Preset } from "@/types/fasteditx";
+import { ColorProfile, Preset } from "@/types/fasteditx";
+import { MusicAndColorSection } from "@/components/settings/MusicAndColorSection";
 import {
   createPreset,
   deleteChannelLogo,
@@ -58,11 +59,15 @@ export interface EditSettingsState {
   outputYoutube: boolean;
   outputTiktok: boolean;
   burnSubtitles: boolean;
-  subtitleTheme: "HORMOZI" | "MINIMAL" | "NEON" | "BOXED";
-  subtitlePosition: "TOP" | "CENTER" | "BOTTOM";
+  subtitleTheme: "KARAOKE_POP" | "PILL_BOX" | "HORMOZI" | "MINIMAL" | "NEON" | "BOXED";
+  subtitlePosition: "TOP" | "CENTER" | "OBS_SAFE" | "BOTTOM";
   useChannelLogo: boolean;
   useIntro: boolean;
   useOutro: boolean;
+  bgMusicFile: string;
+  bgMusicVolume: number;
+  bgMusicAutoDuck: boolean;
+  colorProfile: ColorProfile;
   tiktokHeaderText: string;
 }
 
@@ -845,6 +850,18 @@ export function SettingsSheet({
 
           <Separator className="bg-slate-800" />
 
+          {/* Paket 3 (A2 Background Music + Auto-Ducking) & Paket 5 (Mini DaVinci Color Grading) */}
+          <MusicAndColorSection
+            open={open}
+            bgMusicFile={settings.bgMusicFile || ""}
+            bgMusicVolume={settings.bgMusicVolume ?? 0.14}
+            bgMusicAutoDuck={settings.bgMusicAutoDuck ?? true}
+            colorProfile={settings.colorProfile || "NATURAL"}
+            onChange={(patch) => onChange(patch)}
+          />
+
+          <Separator className="bg-slate-800" />
+
           {/* Outputs */}
           <div className="space-y-3">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -901,6 +918,8 @@ export function SettingsSheet({
                       <div className="grid grid-cols-2 gap-1.5">
                         {(
                           [
+                            { id: "KARAOKE_POP", label: "🔥 CapCut Pop", dot: "bg-amber-300" },
+                            { id: "PILL_BOX", label: "💊 Pill Kutu", dot: "bg-cyan-400" },
                             { id: "HORMOZI", label: "Hormozi Sarı", dot: "bg-amber-400" },
                             { id: "MINIMAL", label: "Minimal Beyaz", dot: "bg-sky-400" },
                             { id: "NEON", label: "Neon Mor", dot: "bg-fuchsia-400" },
@@ -933,6 +952,7 @@ export function SettingsSheet({
                           [
                             { id: "TOP", label: "Üst" },
                             { id: "CENTER", label: "Orta" },
+                            { id: "OBS_SAFE", label: "OBS Güvenli" },
                             { id: "BOTTOM", label: "Alt" },
                           ] as const
                         ).map((pos) => (

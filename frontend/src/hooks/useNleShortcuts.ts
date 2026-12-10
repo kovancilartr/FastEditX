@@ -30,6 +30,8 @@ interface UseNleShortcutsOptions {
   handleRedo: () => void;
   handleAuditionCut: () => void;
   handleSoloListenCut: (seg: TimelineSegment) => void;
+  onAddMarker?: () => void;
+  onJumpNextMarker?: () => void;
 }
 
 export function useNleShortcuts({
@@ -54,6 +56,8 @@ export function useNleShortcuts({
   handleRedo,
   handleAuditionCut,
   handleSoloListenCut,
+  onAddMarker,
+  onJumpNextMarker,
 }: UseNleShortcutsOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -179,6 +183,10 @@ export function useNleShortcuts({
       } else if (e.key.toLowerCase() === "p") {
         e.preventDefault();
         handleAuditionCut();
+      } else if (e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        if (e.shiftKey) onJumpNextMarker?.();
+        else if (canEdit) onAddMarker?.();
       } else if (e.key.toLowerCase() === "l") {
         e.preventDefault();
         const vid = videoRef.current;
@@ -244,5 +252,7 @@ export function useNleShortcuts({
     handleRedo,
     handleAuditionCut,
     handleSoloListenCut,
+    onAddMarker,
+    onJumpNextMarker,
   ]);
 }

@@ -39,6 +39,8 @@ interface EffectsStudioSheetProps {
       transition?: TransitionEffect;
       transitionDuration?: number;
       zoom?: number;
+      zoomFocus?: "center" | "top" | "middle" | "bottom";
+      freezeEndSec?: number;
       sfx?: SfxEffect;
       sfxVolume?: number;
       callout?: CalloutType;
@@ -55,37 +57,74 @@ export const TRANSITION_GROUPS: Array<{
   items: Array<{ id: TransitionEffect; label: string }>;
 }> = [
   {
-    title: "Klasik & Sinematik",
+    title: "🔥 CapCut Popüler (Hızlı & Dinamik)",
     items: [
       { id: "none", label: "Yok (Keskin)" },
+      { id: "hblur", label: "💨 Blur Whip" },
+      { id: "custom_whip", label: "⚡ Hızlı Whip-Pan" },
+      { id: "custom_flash", label: "📸 Kamera Flaş" },
+      { id: "custom_glitch", label: "👾 RGB Glitch" },
+      { id: "hlwind", label: "🌪 Rüzgar Sol" },
+      { id: "hrwind", label: "🌪 Rüzgar Sağ" },
+      { id: "vuwind", label: "🌪 Rüzgar Yukarı" },
+      { id: "zoomin", label: "🔍 Zoom Geçişi" },
+    ],
+  },
+  {
+    title: "🎬 Klasik & Sinematik",
+    items: [
       { id: "fade", label: "Yumuşak Geçiş" },
+      { id: "fadefast", label: "Hızlı Karışma" },
       { id: "fadeblack", label: "Siyaha Karart" },
       { id: "fadewhite", label: "Beyaz Flaş" },
+      { id: "fadegrays", label: "Gri Sinema" },
       { id: "dissolve", label: "Erime (Dissolve)" },
     ],
   },
   {
-    title: "Kaydırma & Süpürme",
+    title: "➡️ Kaydırma & Süpürme",
     items: [
       { id: "slideleft", label: "Sola Kaydır" },
       { id: "slideright", label: "Sağa Kaydır" },
       { id: "slideup", label: "Yukarı Kaydır" },
+      { id: "slidedown", label: "Aşağı Kaydır" },
+      { id: "smoothleft", label: "Akıcı Sol" },
+      { id: "smoothright", label: "Akıcı Sağ" },
+      { id: "smoothup", label: "Akıcı Yukarı" },
       { id: "wipeleft", label: "Sola Süpür" },
       { id: "wiperight", label: "Sağa Süpür" },
-      { id: "smoothleft", label: "Akıcı Kaydır" },
-      { id: "coverleft", label: "Kapak Kaydır" },
+      { id: "wipeup", label: "Yukarı Süpür" },
     ],
   },
   {
-    title: "Zoom & Modern Şekiller",
+    title: "🃏 Kapak & Perde Açılma",
     items: [
-      { id: "zoomin", label: "Zoom Geçişi" },
+      { id: "coverleft", label: "Kapak Sol" },
+      { id: "coverright", label: "Kapak Sağ" },
+      { id: "coverup", label: "Kapak Yukarı" },
+      { id: "revealleft", label: "Açılma Sol" },
+      { id: "revealright", label: "Açılma Sağ" },
+      { id: "revealup", label: "Açılma Yukarı" },
+      { id: "horzopen", label: "Yatay Perde" },
+      { id: "vertopen", label: "Dikey Perde" },
+    ],
+  },
+  {
+    title: "✨ Geometrik & Diyagonal",
+    items: [
       { id: "circleopen", label: "Daire Açılma" },
       { id: "circleclose", label: "Daire Kapanma" },
+      { id: "circlecrop", label: "Daire Kırpma" },
+      { id: "rectcrop", label: "Kutu Kırpma" },
+      { id: "diagtl", label: "Çapraz Sol Üst" },
+      { id: "diagtr", label: "Çapraz Sağ Üst" },
+      { id: "diagbl", label: "Çapraz Sol Alt" },
+      { id: "hlslice", label: "Yatay Dilim" },
+      { id: "vuslice", label: "Dikey Dilim" },
       { id: "radial", label: "Radyal Döndür" },
       { id: "pixelize", label: "Pikselleştir" },
       { id: "squeezeh", label: "Yatay Sıkıştır" },
-      { id: "vertblinds", label: "Dikey Perde" },
+      { id: "squeezev", label: "Dikey Sıkıştır" },
     ],
   },
 ];
@@ -386,6 +425,81 @@ export function EffectsStudioSheet({
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Focus Point Selector (Paket 4) */}
+              {curZoom > 1.02 && (
+                <div className="p-3 rounded-xl bg-slate-900/70 border border-indigo-500/30 space-y-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                    Zoom Odak Noktası (Nereye Yaklaşsın?)
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(
+                      [
+                        { id: "top", label: "Üst Soru" },
+                        { id: "middle", label: "Çözüm" },
+                        { id: "center", label: "Merkez" },
+                        { id: "bottom", label: "Kamera" },
+                      ] as const
+                    ).map((f) => {
+                      const active = (segment.zoomFocus || "center") === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() =>
+                            onUpdateEffect(segment.id, { zoomFocus: f.id })
+                          }
+                          className={`py-1.5 rounded-lg text-[10px] font-bold cursor-pointer transition-colors ${
+                            active
+                              ? "bg-indigo-500 text-white"
+                              : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Freeze Frame at Segment End (Paket 4) */}
+              <div className="p-3 rounded-xl bg-slate-900/70 border border-cyan-500/30 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                    ❄️ Cevap Karesini Dondur (Freeze Frame)
+                  </span>
+                  <span className="text-[10px] font-mono text-cyan-200 font-bold">
+                    {segment.freezeEndSec ? `+${segment.freezeEndSec}s` : "Kapalı"}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Bloğun son karesini dondurur — öğrenciler çözümü/cevabı rahatça ekran görüntüsü alabilir.
+                </p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1.0, 1.5, 2.5].map((sec) => {
+                    const active = Math.abs((segment.freezeEndSec || 0) - sec) < 0.05;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        disabled={readOnly}
+                        onClick={() =>
+                          onUpdateEffect(segment.id, { freezeEndSec: sec })
+                        }
+                        className={`py-1.5 rounded-lg text-[10px] font-mono font-bold cursor-pointer transition-colors ${
+                          active
+                            ? "bg-cyan-500 text-slate-950"
+                            : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                        }`}
+                      >
+                        {sec === 0 ? "Kapalı" : `+${sec}s`}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

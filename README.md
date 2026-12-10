@@ -54,10 +54,26 @@ cd ../frontend && npm run build
 | `Cmd/Ctrl + Z` | **Geri Al** (50 adımlık geçmiş — segment + Intro/Outro dahil) |
 | `Cmd/Ctrl + Shift + Z` | **İleri Al** |
 | `\` · `+` / `-` | Timeline'ı ekrana sığdır · İmleç merkezli zoom (`1x–40x`) |
+| `M` / `Shift + M` | Timeline'a **İşaretçi (Marker)** ekle / sonraki işaretçiye zıpla (sağ tık: sil) |
 
 ---
 
 ## Güncelleme Notları (Changelog)
+
+### v3.0.0 — 2026-12-11 (Pro NLE & CapCut Paketi)
+- **45+ CapCut / FFmpeg 9.1 Geçiş Paketi & Klip Arası Hızlı Geçiş İkonu (`+⚡`):**
+  - Yeni `TransitionBuilderService` ile FFmpeg 9.1'deki yerleşik geçişler (`hblur` Blur Whip, `hlwind/hrwind/vuwind`, `reveal*`, `cover*`, `diag*`, `hlslice/vuslice`, `horzopen/vertopen`, `circlecrop/rectcrop`) + özel matematiksel shader ifadeleri (**RGB Glitch**, **Kamera Flaş**, **Hızlı Whip-Pan**) eklendi; eski `vertblinds` uyumsuzluğu düzeltildi.
+  - Timeline'da V1 kliplerinin birleşim çizgisine CapCut tarzı tıklanabilir **`+⚡` / `⚡` geçiş pimi** ve modüler `transitionPreview.ts` canlı animasyon önizlemesi eklendi.
+- **CapCut Kelime-Kelime Animasyonlu Altyazı & Türkçe Matematik Sözlüğü:**
+  - Yeni `SubtitleAssService` ile Whisper çıktılarındaki matematik terimleri (`logaritma`, `türev`, `integral`, `karekök`, `x²`, `x³`, `TYT`, `AYT`, `ÖSYM`, `Pisagor`, `Öklid`) otomatik düzeltilir.
+  - **`🔥 CapCut Pop`**, **`💊 Pill Kutu`** temaları, **`OBS Güvenli`** konumlandırması (kamera ve TikTok arayüzü üstünde temiz bant) ve monitörde canlı kelime-kelime vurgulu önizleme eklendi.
+- **A2 Arka Plan Müziği & Premiere Auto-Ducking (`sidechaincompress`):**
+  - 3 hazır telifsiz odak müziği (`Lo-Fi Study Odak`, `Huzurlu Piyano`, `Modern Ders Nabzı`) + özel MP3/WAV yükleme (`GET/POST /api/presets/music`), ses seviyesi (`%4–%30`) ve konuşma anında müziği otomatik bastıran FFmpeg `sidechaincompress` **Auto-Ducking** eklendi.
+- **Odak Noktalı Zoom + Cevap Karesi Dondurma (Freeze Frame) + İşaretçiler (`M` Tuşu):**
+  - Zoom efektine **`Üst Soru / Çözüm / Merkez / Kamera`** odak noktası ve bloğun sonunda cevabı donduran **`❄️ Freeze Frame` (`+1.0s / +1.5s / +2.5s`)** (`tpad` + `apad`) eklendi.
+  - Timeline cetveline **`M`** tuşuyla renkli işaretçiler ekleme, **`Shift+M`** ile gezinme ve kalıcı veritabanı kaydı (`PUT /api/jobs/:id/markers`) eklendi.
+- **Mini DaVinci Renk & Keskinlik Paneli (`ColorFilterService`):**
+  - `Doğal`, `📐 Net Eğitim`, `☀️ Sıcak Stüdyo` ve `⚡ Pop Kontrast` profilleri hem monitörde anlık CSS filtre önizlemesiyle hem render'da FFmpeg `eq + unsharp` ile uygulanır.
 
 ### v2.0.0 — 2026-12-10
 #### Modüler Mimari Refactoring

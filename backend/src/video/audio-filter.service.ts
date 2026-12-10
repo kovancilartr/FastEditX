@@ -100,4 +100,34 @@ export class AudioFilterService {
     }
     return filters;
   }
+
+  /**
+   * Builds FFmpeg filter_complex lines to mix a background music track (A2) under main voice (A1)
+   * with optional Premiere-style Auto-Ducking via sidechaincompress:
+   * whenever the teacher speaks on A1, A2 smoothly ducks down (~-14 dB) and swells back up in pauses.
+   */
+  buildAutoDuckingMix(
+    voicePad: string,
+    musicInputIdx: number,
+    outPad: string,
+    opts: { volume: number; autoDuck: boolean; durationSec: number },
+  ): string[] {
+    const vol = Math.min(0.45, Math.max(0.02, opts.volume || 0.14));
+    const fadeOutStart = Math.max(0, opts.durationSec - 1.5);
+    const musicPrep = `[${musicInputIdx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${vol.toFixed(3)},afade=t=in:d=0.8,afade=t=out:st=${fadeOutStart.toFixed(2)}:d=1.5[bg_prep]`;
+
+    if (opts.autoDuck) {
+      return [
+        musicPrep,
+        `[${voicePad}]asplit=2[v_mix][v_sc]`,
+        `[bg_prep][v_sc]sidechaincompress=threshold=0.025:ratio=6:attack=40:release=420:makeup=1[bg_ducked]`,
+        `[v_mix][bg_ducked]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[${outPad}]`,
+      ];
+    }
+
+    return [
+      musicPrep,
+      `[${voicePad}][bg_prep]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[${outPad}]`,
+    ];
+  }
 }

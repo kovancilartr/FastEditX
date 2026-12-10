@@ -112,6 +112,7 @@ export function QuickMediaShelf({
         </div>
         <div>
           <kbd className="text-cyan-300">P</kbd> Test ·{" "}
+          <kbd className="text-cyan-300">M</kbd> İşaret ·{" "}
           <kbd className="text-cyan-300">⌘Z</kbd> Geri Al ·{" "}
           <kbd className="text-cyan-300">\</kbd> Sığdır
         </div>

@@ -6,31 +6,18 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { JobLoggerService } from '../logging/job-logger.service';
 import { AudioFilterService } from './audio-filter.service';
+import { ColorFilterService } from './color-filter.service';
+import { SubtitleAssService } from './subtitle-ass.service';
 import {
   FillerWarningItem,
   TimelineSegmentService,
 } from './timeline-segment.service';
+import {
+  TransitionBuilderService,
+  TransitionEffect,
+} from './transition-builder.service';
 
-export type TransitionEffect =
-  | 'none'
-  | 'fade'
-  | 'fadeblack'
-  | 'fadewhite'
-  | 'dissolve'
-  | 'slideleft'
-  | 'slideright'
-  | 'slideup'
-  | 'wipeleft'
-  | 'wiperight'
-  | 'smoothleft'
-  | 'coverleft'
-  | 'zoomin'
-  | 'circleopen'
-  | 'circleclose'
-  | 'radial'
-  | 'pixelize'
-  | 'squeezeh'
-  | 'vertblinds';
+export type { TransitionEffect };
 
 export type SfxEffect =
   | 'none'
@@ -67,6 +54,8 @@ export interface TimelineSegment {
   transition?: TransitionEffect;
   transitionDuration?: number; // seconds, default 0.8
   zoom?: number; // 1.0 | 1.15 | 1.25 | 1.35 | 1.5
+  zoomFocus?: 'center' | 'top' | 'middle' | 'bottom';
+  freezeEndSec?: number; // Freeze last frame of this block (e.g. 1.5s answer freeze)
   sfx?: SfxEffect;
   sfxVolume?: number; // 0.15 .. 1.0, default 0.45
   callout?: CalloutType;
@@ -93,7 +82,10 @@ export class VideoProcessorService {
     private readonly storage: StorageService,
     private readonly jobLogger: JobLoggerService,
     private readonly audioFilter: AudioFilterService,
+    private readonly colorFilter: ColorFilterService,
+    private readonly subtitleAss: SubtitleAssService,
     private readonly timelineSegments: TimelineSegmentService,
+    private readonly transitionBuilder: TransitionBuilderService,
   ) {
     const configuredAe = process.env.AUTO_EDITOR_BIN || './venv/bin/auto-editor';
     this.autoEditorBin = path.isAbsolute(configuredAe)
@@ -211,7 +203,7 @@ export class VideoProcessorService {
     }
 
     const parsed: WhisperScanResult = fillerResult || {};
-    const captions = parsed.captions || [];
+    const captions = this.subtitleAss.sanitizeCaptions(parsed.captions || []);
     const warnings = this.timelineSegments.buildFillerWarnings(
       parsed.fillers || [],
       captions,
@@ -699,7 +691,7 @@ export class VideoProcessorService {
           }
 
           const found = fillerResult.fillers || [];
-          const captions = fillerResult.captions || [];
+          const captions = this.subtitleAss.sanitizeCaptions(fillerResult.captions || []);
           const engineLabel = fillerResult.engine || 'whisper';
 
           const warnings = this.timelineSegments.buildFillerWarnings(
@@ -794,177 +786,21 @@ export class VideoProcessorService {
     }
   }
 
-  private formatAssTime(sec: number): string {
-    const safe = Math.max(0, sec);
-    const h = Math.floor(safe / 3600);
-    const m = Math.floor((safe % 3600) / 60);
-    const s = Math.floor(safe % 60);
-    const cs = Math.min(99, Math.round((safe - Math.floor(safe)) * 100));
-    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
-  }
-
   private writeRemappedAssFromCaptions(
     captions: SubtitleCaption[],
     timelineSegments: TimelineSegment[],
     outAssPath: string,
-    defaultSpeed: number,
-    theme: string = 'HORMOZI',
-    position: string = 'BOTTOM',
+    _defaultSpeed: number,
+    theme: string = 'KARAOKE_POP',
+    position: string = 'OBS_SAFE',
   ): number {
-    const kept = timelineSegments.filter(
-      (s) => s.action !== 'CUT' && s.endSec - s.startSec >= 0.04,
+    return this.subtitleAss.writeRemappedAssFromCaptions(
+      captions,
+      timelineSegments,
+      outAssPath,
+      theme,
+      position,
     );
-
-    const mapRawTimeToOutput = (rawT: number): number | null => {
-      let acc = 0;
-      for (const seg of kept) {
-        const spd =
-          seg.action === 'SPEED' ? Math.max(1.1, seg.speed || defaultSpeed) : 1.0;
-        const outDur = (seg.endSec - seg.startSec) / spd;
-        if (rawT >= seg.startSec && rawT <= seg.endSec) {
-          return acc + (rawT - seg.startSec) / spd;
-        }
-        if (rawT < seg.startSec) {
-          return acc;
-        }
-        acc += outDur;
-      }
-      return null;
-    };
-
-    const align = position === 'TOP' ? 8 : position === 'CENTER' ? 5 : 2;
-    const marginV = position === 'TOP' ? 250 : position === 'CENTER' ? 0 : 340;
-
-    // Theme presets (ASS colors are &HAABBGGRR&)
-    const themeConfig: Record<
-      string,
-      {
-        fontSize: number;
-        primary: string;
-        outline: string;
-        back: string;
-        borderStyle: number;
-        outlineWidth: number;
-        shadow: number;
-        activeColor: string;
-        activeScale: number;
-      }
-    > = {
-      HORMOZI: {
-        fontSize: 70,
-        primary: '&H00FFFFFF',
-        outline: '&H00000000',
-        back: '&H80000000',
-        borderStyle: 1,
-        outlineWidth: 5,
-        shadow: 2,
-        activeColor: '&H0015CCFA&', // Yellow-Amber
-        activeScale: 108,
-      },
-      MINIMAL: {
-        fontSize: 58,
-        primary: '&H00FFFFFF',
-        outline: '&H00181818',
-        back: '&H40000000',
-        borderStyle: 1,
-        outlineWidth: 3,
-        shadow: 1,
-        activeColor: '&H00F8BD38&', // Soft Sky Blue
-        activeScale: 104,
-      },
-      NEON: {
-        fontSize: 68,
-        primary: '&H00FFFFFF',
-        outline: '&H00EA3393', // Neon Purple glow
-        back: '&H80000000',
-        borderStyle: 1,
-        outlineWidth: 5,
-        shadow: 3,
-        activeColor: '&H00F755A8&', // Electric Violet/Pink
-        activeScale: 110,
-      },
-      BOXED: {
-        fontSize: 60,
-        primary: '&H00FFFFFF',
-        outline: '&HAA111111',
-        back: '&HAA111111',
-        borderStyle: 3, // Opaque box background
-        outlineWidth: 14,
-        shadow: 0,
-        activeColor: '&H0081B910&', // Emerald Green
-        activeScale: 105,
-      },
-    };
-    const cfg = themeConfig[theme] || themeConfig.HORMOZI;
-
-    const header = `[Script Info]
-ScriptType: v4.00+
-PlayResX: 1080
-PlayResY: 1920
-WrapStyle: 0
-ScaledBorderAndShadow: yes
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: TikTok,Arial,${cfg.fontSize},${cfg.primary},&H0000FFFF,${cfg.outline},${cfg.back},-1,0,0,0,100,100,0,0,${cfg.borderStyle},${cfg.outlineWidth},${cfg.shadow},${align},60,60,${marginV},1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-`;
-
-    const lines: string[] = [];
-    let count = 0;
-
-    for (const cap of captions) {
-      const cleanText = cap.text?.trim();
-      if (!cleanText) continue;
-
-      const outStart = mapRawTimeToOutput(cap.startSec);
-      const outEnd = mapRawTimeToOutput(cap.endSec);
-      if (outStart === null || outEnd === null || outEnd - outStart < 0.08) continue;
-
-      const words = cleanText.split(/\s+/).filter(Boolean);
-      if (words.length === 0) continue;
-
-      const step = (outEnd - outStart) / words.length;
-      words.forEach((_, activeIdx) => {
-        const wStart = outStart + activeIdx * step;
-        const wEnd = outStart + (activeIdx + 1) * step;
-        const formatted = words
-          .map((w, j) => {
-            const safe = w
-              .toUpperCase()
-              .replace(/\\/g, '\\\\')
-              .replace(/\{/g, '\\{')
-              .replace(/\}/g, '\\}');
-            if (j === activeIdx) {
-              return `{\\c${cfg.activeColor}\\fscx${cfg.activeScale}\\fscy${cfg.activeScale}}${safe}{\\c${cfg.primary}&\\fscx100\\fscy100}`;
-            }
-            return safe;
-          })
-          .join(' ');
-        lines.push(
-          `Dialogue: 0,${this.formatAssTime(wStart)},${this.formatAssTime(wEnd)},TikTok,,0,0,0,,${formatted}`,
-        );
-      });
-      count++;
-    }
-
-    fs.writeFileSync(outAssPath, header + lines.join('\n') + '\n', 'utf-8');
-    return count;
-  }
-
-  private buildAtempoChain(speed: number): string {
-    const parts: string[] = [];
-    let rem = Math.max(0.5, speed);
-    while (rem > 2.0) {
-      parts.push('atempo=2.0');
-      rem /= 2.0;
-    }
-    if (Math.abs(rem - 1.0) > 0.01) {
-      parts.push(`atempo=${rem.toFixed(3)}`);
-    }
-    return parts.length > 0 ? parts.join(',') : 'anull';
   }
 
   async processJob(jobId: string): Promise<void> {
@@ -1040,12 +876,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             seg.action === 'SPEED'
               ? Math.max(1.1, seg.speed || job.silentSpeed || 4.0)
               : 1.0;
-          const outDur = (seg.endSec - seg.startSec) / spd;
+          const freezeSec = Math.min(5, Math.max(0, seg.freezeEndSec || 0));
+          const baseDur = (seg.endSec - seg.startSec) / spd;
+          const outDur = baseDur + freezeSec;
           segDurations.push(outDur);
 
           const isLiftedToV2 = seg.track === 'V2';
 
-          // Video chain: trim -> setpts -> black gap if lifted to V2, else optional punch-in zoom -> normalize fps/pix_fmt for xfade
+          // Video chain: trim -> setpts -> focus punch-in zoom -> optional Freeze Frame (tpad)
           const vChain: string[] = [
             `trim=start=${s}:end=${e}`,
             spd > 1.01
@@ -1056,8 +894,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
           if (isLiftedToV2) {
             vChain.push(`drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill`);
           } else if (seg.zoom && seg.zoom > 1.02) {
-            const z = Math.min(1.6, Math.max(1.05, seg.zoom)).toFixed(2);
-            vChain.push(`scale=iw*${z}:ih*${z}`, `crop=iw/${z}:ih/${z}`);
+            const zNum = Math.min(1.6, Math.max(1.05, seg.zoom));
+            const z = zNum.toFixed(2);
+            const focusRatioMap: Record<string, number> = {
+              top: 0.14,
+              middle: 0.36,
+              center: 0.5,
+              bottom: 0.86,
+            };
+            const yRatio = focusRatioMap[seg.zoomFocus || 'center'] ?? 0.5;
+            vChain.push(
+              `scale=iw*${z}:ih*${z}`,
+              `crop=iw/${z}:ih/${z}:(iw-ow)/2:(ih-oh)*${yRatio.toFixed(2)}`,
+            );
+          }
+
+          if (!isLiftedToV2 && freezeSec >= 0.2) {
+            vChain.push(`tpad=stop_mode=clone:stop_duration=${freezeSec.toFixed(2)}`);
           }
 
           if (hasAnyTransition) {
@@ -1066,15 +919,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
           filterLines.push(`[0:v]${vChain.join(',')}[v${idx}]`);
 
-          // Audio chain: silent gap if lifted to V2, else atrim -> asetpts -> optional atempo -> 15ms De-Click micro-fade
+          // Audio chain: silent gap if lifted to V2, else atrim -> asetpts -> optional atempo -> freeze pad -> 15ms De-Click micro-fade
           const aChain: string[] = [`atrim=start=${s}:end=${e}`, `asetpts=PTS-STARTPTS`];
           if (spd > 1.01) {
             aChain.push(this.audioFilter.buildAtempoChain(spd));
           }
           if (isLiftedToV2) {
             aChain.push(`volume=0`);
-          } else if (!hasAnyTransition) {
-            aChain.push(...this.audioFilter.buildMicroDeclickFades(outDur));
+          } else {
+            if (!hasAnyTransition) {
+              aChain.push(...this.audioFilter.buildMicroDeclickFades(baseDur));
+            }
+            if (freezeSec >= 0.2) {
+              aChain.push(`apad=pad_dur=${freezeSec.toFixed(2)}`);
+            }
           }
           filterLines.push(`[0:a]${aChain.join(',')}[a${idx}]`);
         });
@@ -1132,7 +990,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             const outA = i === segments.length - 1 ? 'acat' : `ax${i}`;
 
             filterLines.push(
-              `[${prevV}][v${i}]xfade=transition=${xfadeType}:duration=${d.toFixed(3)}:offset=${offset.toFixed(3)}[${outV}]`,
+              this.transitionBuilder.buildXfadeFilter(
+                prevV,
+                `v${i}`,
+                outV,
+                xfadeType,
+                d,
+                offset,
+              ),
             );
             filterLines.push(
               `[${prevA}][a${i}]acrossfade=d=${d.toFixed(3)}:c1=tri:c2=tri[${outA}]`,
@@ -1294,6 +1159,31 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
           finalVideoPad = 'vcall';
         }
 
+        // Mini DaVinci Color Grading Pass (Paket 5)
+        const colorChain = this.colorFilter.buildColorFilterChain(job.colorProfile);
+        if (colorChain.length > 0) {
+          filterLines.push(`[${finalVideoPad}]${colorChain.join(',')}[vcol]`);
+          finalVideoPad = 'vcol';
+        }
+
+        // A2 Background Music + Premiere-style Auto-Ducking via sidechaincompress (Paket 3)
+        let finalAudioPad = 'aout';
+        const musicPath = job.bgMusicFile
+          ? path.join(this.storage.assetsDir, 'music', path.basename(job.bgMusicFile))
+          : null;
+        const hasBgMusic = Boolean(musicPath && fs.existsSync(musicPath));
+        if (hasBgMusic && musicPath) {
+          const musicInputIdx = 1 + sfxInputs.length;
+          filterLines.push(
+            ...this.audioFilter.buildAutoDuckingMix(finalAudioPad, musicInputIdx, 'amixed', {
+              volume: job.bgMusicVolume ?? 0.14,
+              autoDuck: job.bgMusicAutoDuck ?? true,
+              durationSec: expectedOutSec,
+            }),
+          );
+          finalAudioPad = 'amixed';
+        }
+
         fs.writeFileSync(tmpFilterPath, filterLines.join(';\n'), 'utf-8');
 
         // Apple Silicon ARM64 NEON üzerinde libx264 CRF-19 veryfast:
@@ -1316,12 +1206,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
           '-i',
           job.rawPath,
           ...sfxInputs.flatMap((sItem) => ['-i', sItem.path]),
+          ...(hasBgMusic && musicPath ? ['-stream_loop', '-1', '-i', musicPath] : []),
           '-/filter_complex',
           tmpFilterPath,
           '-map',
           `[${finalVideoPad}]`,
           '-map',
-          '[aout]',
+          `[${finalAudioPad}]`,
           ...videoEncArgs,
           '-c:a',
           'aac',

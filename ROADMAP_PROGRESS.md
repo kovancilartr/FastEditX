@@ -2,8 +2,17 @@
 
 > **Kullanım:** Yeni oturumda veya kredi yenilendiğinde *"ROADMAP_PROGRESS.md dosyasından kaldığımız yerden devam edelim"* demen yeterli. Her tamamlanan adım `[x]` olarak güncellenir.
 
-**Son Güncelleme:** 2026-12-10
-**Aktif Aşama:** TAMAMLANDI (v2 Tüm Seçili Özellikler + Modüler Mimari Hazır!)
+**Son Güncelleme:** 2026-12-11
+**Aktif Aşama:** v3.0.0 TAMAMLANDI (v2 + v3 Pro NLE & CapCut Paketleri 1–5 Hazır!)
+
+---
+
+## v3.0.0 — Pro NLE & CapCut Paketi (Tamamlandı)
+- [x] **Paket 1 — 45+ CapCut/FFmpeg Geçişleri & Klip Arası `+⚡` Pimi:** `transition-builder.service.ts` + `transitionPreview.ts` (`hblur`, `hlwind`, `custom_glitch`, `custom_flash`, `custom_whip`, `reveal*`, `diag*`, `vertblinds` fix) + timeline cut-point transition pill
+- [x] **Paket 2 — CapCut Kelime-Kelime Karaoke Altyazı & Matematik Sözlüğü:** `subtitle-ass.service.ts` (`KARAOKE_POP`, `PILL_BOX`, `OBS_SAFE`, Türkçe matematik terim düzeltme, canlı kelime vurgulu önizleme)
+- [x] **Paket 3 — A2 Arka Plan Müziği & FFmpeg Auto-Ducking:** 3 hazır telifsiz odak müziği + MP3/WAV yükleme + `sidechaincompress` otomatik ses bastırma (`MusicAndColorSection.tsx`)
+- [x] **Paket 4 — Odak Noktalı Zoom + Freeze Frame + Marker (`M`):** `zoomFocus` (`top/middle/center/bottom`), `freezeEndSec` (`tpad+apad`), `M` / `Shift+M` işaretçileri (`markersJson`)
+- [x] **Paket 5 — Mini DaVinci Renk & Keskinlik Paneli:** `color-filter.service.ts` (`CRISP_EDU`, `WARM_STUDIO`, `HIGH_CONTRAST`) + canlı monitör CSS önizleme
 
 ---
 

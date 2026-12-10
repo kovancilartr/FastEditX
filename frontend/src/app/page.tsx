@@ -22,6 +22,7 @@ import {
   ShortClip,
   SubtitleCaption,
   SystemMetrics,
+  TimelineMarker,
   TimelineSegment,
   TransitionEffect,
   VideoJob,
@@ -41,6 +42,7 @@ import {
   reanalyzeJob,
   retryJob,
   saveChainedClips,
+  saveJobMarkers,
   saveJobSubtitles,
   scanFillerWarnings,
   updateJobSettings,
@@ -67,6 +69,8 @@ import { InspectorPanel } from "@/components/studio/InspectorPanel";
 import { useTimelineHistory } from "@/hooks/useTimelineHistory";
 import { useNlePlayback } from "@/hooks/useNlePlayback";
 import { useNleShortcuts } from "@/hooks/useNleShortcuts";
+import { runTransitionPreviewAnimation } from "@/lib/transitionPreview";
+import { getColorProfileCssFilter } from "@/components/settings/MusicAndColorSection";
 
 export default function FastEditXStudio() {
   const [presets, setPresets] = useState<Preset[]>([]);
@@ -104,11 +108,15 @@ export default function FastEditXStudio() {
     outputYoutube: true,
     outputTiktok: true,
     burnSubtitles: false,
-    subtitleTheme: "HORMOZI",
-    subtitlePosition: "BOTTOM",
+    subtitleTheme: "KARAOKE_POP",
+    subtitlePosition: "OBS_SAFE",
     useChannelLogo: false,
     useIntro: false,
     useOutro: false,
+    bgMusicFile: "",
+    bgMusicVolume: 0.14,
+    bgMusicAutoDuck: true,
+    colorProfile: "NATURAL",
     tiktokHeaderText: "",
   });
 
@@ -147,6 +155,7 @@ export default function FastEditXStudio() {
   // NLE Player & Timeline State
   const [draftCaptions, setDraftCaptions] = useState<SubtitleCaption[]>([]);
   const [fillerWarnings, setFillerWarnings] = useState<FillerWarningItem[]>([]);
+  const [markers, setMarkers] = useState<TimelineMarker[]>([]);
   const [isScanningFillers, setIsScanningFillers] = useState(false);
   const [draftShorts, setDraftShorts] = useState<ShortClip[]>([]);
   const [isRenderingShorts, setIsRenderingShorts] = useState(false);
@@ -176,95 +185,8 @@ export default function FastEditXStudio() {
   const saveSubTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const triggerTransitionPreview = useCallback(
-    (tr: TransitionEffect, durationSec = 0.8) => {
-      const el = transitionBoxRef.current;
-      if (!el || !tr || tr === "none") return;
-
-      // Cancel any running preview animation and run via native Web Animations API
-      el.getAnimations().forEach((a) => a.cancel());
-
-      const keyframesMap: Record<Exclude<TransitionEffect, "none">, Keyframe[]> = {
-        fade: [
-          { opacity: 0.1 },
-          { opacity: 1 },
-        ],
-        fadeblack: [
-          { opacity: 0.05, filter: "brightness(0)" },
-          { opacity: 1, filter: "brightness(1)" },
-        ],
-        fadewhite: [
-          { opacity: 0.15, filter: "brightness(3.5)" },
-          { opacity: 1, filter: "brightness(1)" },
-        ],
-        dissolve: [
-          { opacity: 0.15, filter: "contrast(1.4)" },
-          { opacity: 1, filter: "contrast(1)" },
-        ],
-        slideleft: [
-          { transform: "translateX(35%)", opacity: 0.25 },
-          { transform: "translateX(0%)", opacity: 1 },
-        ],
-        slideright: [
-          { transform: "translateX(-35%)", opacity: 0.25 },
-          { transform: "translateX(0%)", opacity: 1 },
-        ],
-        slideup: [
-          { transform: "translateY(35%)", opacity: 0.25 },
-          { transform: "translateY(0%)", opacity: 1 },
-        ],
-        wipeleft: [
-          { clipPath: "inset(0 0 0 100%)" },
-          { clipPath: "inset(0 0 0 0)" },
-        ],
-        wiperight: [
-          { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0 0 0)" },
-        ],
-        smoothleft: [
-          { transform: "translateX(20%)", opacity: 0.2, filter: "blur(6px)" },
-          { transform: "translateX(0%)", opacity: 1, filter: "blur(0px)" },
-        ],
-        coverleft: [
-          { transform: "translateX(45%)" },
-          { transform: "translateX(0%)" },
-        ],
-        zoomin: [
-          { transform: "scale(1.45)", opacity: 0.25 },
-          { transform: "scale(1)", opacity: 1 },
-        ],
-        circleopen: [
-          { clipPath: "circle(5% at 50% 50%)" },
-          { clipPath: "circle(75% at 50% 50%)" },
-        ],
-        circleclose: [
-          { clipPath: "circle(75% at 50% 50%)", opacity: 0.2 },
-          { clipPath: "circle(100% at 50% 50%)", opacity: 1 },
-        ],
-        radial: [
-          { opacity: 0.15, filter: "blur(10px)" },
-          { opacity: 1, filter: "blur(0px)" },
-        ],
-        pixelize: [
-          { filter: "blur(12px) contrast(1.8)", opacity: 0.4 },
-          { filter: "blur(0px) contrast(1)", opacity: 1 },
-        ],
-        squeezeh: [
-          { transform: "scaleX(0.15)", opacity: 0.3 },
-          { transform: "scaleX(1)", opacity: 1 },
-        ],
-        vertblinds: [
-          { clipPath: "inset(0 45% 0 45%)", opacity: 0.2 },
-          { clipPath: "inset(0 0 0 0)", opacity: 1 },
-        ],
-      };
-
-      const frames = keyframesMap[tr];
-      if (frames) {
-        el.animate(frames, {
-          duration: Math.round(Math.max(0.2, durationSec) * 1000),
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        });
-      }
+    (tr: TransitionEffect, durationSec = 0.6) => {
+      runTransitionPreviewAnimation(transitionBoxRef.current, tr, durationSec);
     },
     [],
   );
@@ -303,11 +225,15 @@ export default function FastEditXStudio() {
           outputYoutube: def.outputYoutube,
           outputTiktok: def.outputTiktok,
           burnSubtitles: def.burnSubtitles ?? false,
-          subtitleTheme: def.subtitleTheme || "HORMOZI",
-          subtitlePosition: def.subtitlePosition || "BOTTOM",
+          subtitleTheme: def.subtitleTheme || "KARAOKE_POP",
+          subtitlePosition: def.subtitlePosition || "OBS_SAFE",
           useChannelLogo: def.useChannelLogo ?? false,
           useIntro: def.useIntro ?? false,
           useOutro: def.useOutro ?? false,
+          bgMusicFile: def.bgMusicFile || "",
+          bgMusicVolume: def.bgMusicVolume ?? 0.14,
+          bgMusicAutoDuck: def.bgMusicAutoDuck ?? true,
+          colorProfile: def.colorProfile || "NATURAL",
           tiktokHeaderText: def.tiktokHeaderText || "",
         });
       }
@@ -443,11 +369,15 @@ export default function FastEditXStudio() {
       outputYoutube: selectedJob.outputYoutube,
       outputTiktok: selectedJob.outputTiktok,
       burnSubtitles: selectedJob.burnSubtitles ?? false,
-      subtitleTheme: selectedJob.subtitleTheme || "HORMOZI",
-      subtitlePosition: selectedJob.subtitlePosition || "BOTTOM",
+      subtitleTheme: selectedJob.subtitleTheme || "KARAOKE_POP",
+      subtitlePosition: selectedJob.subtitlePosition || "OBS_SAFE",
       useChannelLogo: selectedJob.useChannelLogo ?? false,
       useIntro: selectedJob.useIntro ?? false,
       useOutro: selectedJob.useOutro ?? false,
+      bgMusicFile: selectedJob.bgMusicFile || "",
+      bgMusicVolume: selectedJob.bgMusicVolume ?? 0.14,
+      bgMusicAutoDuck: selectedJob.bgMusicAutoDuck ?? true,
+      colorProfile: selectedJob.colorProfile || "NATURAL",
       tiktokHeaderText: selectedJob.tiktokHeaderText || "",
     });
 
@@ -479,6 +409,16 @@ export default function FastEditXStudio() {
       }
     } else {
       setFillerWarnings([]);
+    }
+
+    if (selectedJob.markersJson) {
+      try {
+        setMarkers(JSON.parse(selectedJob.markersJson));
+      } catch {
+        setMarkers([]);
+      }
+    } else {
+      setMarkers([]);
     }
 
     if (selectedJob.shortsJson) {
@@ -543,11 +483,15 @@ export default function FastEditXStudio() {
       outputYoutube: p.outputYoutube,
       outputTiktok: p.outputTiktok,
       burnSubtitles: p.burnSubtitles ?? false,
-      subtitleTheme: p.subtitleTheme || "HORMOZI",
-      subtitlePosition: p.subtitlePosition || "BOTTOM",
+      subtitleTheme: p.subtitleTheme || "KARAOKE_POP",
+      subtitlePosition: p.subtitlePosition || "OBS_SAFE",
       useChannelLogo: p.useChannelLogo ?? false,
       useIntro: p.useIntro ?? false,
       useOutro: p.useOutro ?? false,
+      bgMusicFile: p.bgMusicFile || "",
+      bgMusicVolume: p.bgMusicVolume ?? 0.14,
+      bgMusicAutoDuck: p.bgMusicAutoDuck ?? true,
+      colorProfile: p.colorProfile || "NATURAL",
       tiktokHeaderText: p.tiktokHeaderText || "",
     });
   };
@@ -584,6 +528,10 @@ export default function FastEditXStudio() {
       fd.append("useChannelLogo", String(settings.useChannelLogo));
       fd.append("useIntro", String(settings.useIntro));
       fd.append("useOutro", String(settings.useOutro));
+      if (settings.bgMusicFile) fd.append("bgMusicFile", settings.bgMusicFile);
+      fd.append("bgMusicVolume", String(settings.bgMusicVolume ?? 0.14));
+      fd.append("bgMusicAutoDuck", String(settings.bgMusicAutoDuck ?? true));
+      fd.append("colorProfile", settings.colorProfile || "NATURAL");
       if (settings.tiktokHeaderText.trim()) {
         fd.append("tiktokHeaderText", settings.tiktokHeaderText.trim());
       }
@@ -629,6 +577,8 @@ export default function FastEditXStudio() {
         transition?: TransitionEffect;
         transitionDuration?: number;
         zoom?: number;
+        zoomFocus?: "center" | "top" | "middle" | "bottom";
+        freezeEndSec?: number;
         sfx?: SfxEffect;
         sfxVolume?: number;
         callout?: CalloutType;
@@ -699,6 +649,25 @@ export default function FastEditXStudio() {
     handleRedo,
     handleAuditionCut,
     handleSoloListenCut,
+    onAddMarker: () => {
+      if (!selectedJob) return;
+      const t = Number(videoTime.toFixed(2));
+      const newMarker: TimelineMarker = {
+        id: `mk_${Date.now().toString(36)}`,
+        timeSec: t,
+        label: `İşaret #${markers.length + 1}`,
+        color: "cyan",
+      };
+      const next = [...markers, newMarker].sort((a, b) => a.timeSec - b.timeSec);
+      setMarkers(next);
+      void saveJobMarkers(selectedJob.id, next).catch(() => {});
+      setLiveBadge(`📌 İşaret Eklendi (${fmtTimecode(t)})`);
+    },
+    onJumpNextMarker: () => {
+      if (markers.length === 0) return;
+      const next = markers.find((m) => m.timeSec > videoTime + 0.1) || markers[0];
+      seekTo(next.timeSec);
+    },
   });
 
   const handleCaptionChange = useCallback(
@@ -1211,8 +1180,21 @@ export default function FastEditXStudio() {
                         livePreview && previewTab === "raw"
                           ? `scale(${liveZoom})`
                           : undefined,
+                      transformOrigin: (() => {
+                        const cur = draftSegments.find(
+                          (s) => videoTime >= s.startSec && videoTime < s.endSec,
+                        );
+                        if (cur?.zoomFocus === "top") return "50% 15%";
+                        if (cur?.zoomFocus === "middle") return "50% 38%";
+                        if (cur?.zoomFocus === "bottom") return "50% 85%";
+                        return "50% 50%";
+                      })(),
+                      filter:
+                        previewTab === "raw"
+                          ? getColorProfileCssFilter(settings.colorProfile)
+                          : undefined,
                     }}
-                    className="h-full w-full object-contain cursor-pointer transition-transform duration-200"
+                    className="h-full w-full object-contain cursor-pointer transition-transform duration-300 ease-out"
                   />
 
                   {/* Empty Lifted Gap: Black & Silent Screen when neither V1 nor V2 has a clip */}
@@ -1239,14 +1221,41 @@ export default function FastEditXStudio() {
                     </div>
                   )}
 
-                  {/* Live Karaoke Subtitle Preview Overlay (Locked inside exact video frame) */}
-                  {activeLiveCaption && settings.burnSubtitles && (
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[88%] px-4 py-1.5 rounded-xl bg-black/75 border border-amber-400/40 pointer-events-none text-center shadow-2xl">
-                      <span className="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300 drop-shadow">
-                        {activeLiveCaption.text}
-                      </span>
-                    </div>
-                  )}
+                  {/* Live CapCut Word-by-Word Karaoke Subtitle Preview Overlay */}
+                  {activeLiveCaption && settings.burnSubtitles && (() => {
+                    const words = activeLiveCaption.text.trim().split(/\s+/).filter(Boolean);
+                    const span = Math.max(0.1, activeLiveCaption.endSec - activeLiveCaption.startSec);
+                    const progress = Math.min(0.999, Math.max(0, (videoTime - activeLiveCaption.startSec) / span));
+                    const activeWordIdx = Math.floor(progress * words.length);
+                    const posClass =
+                      settings.subtitlePosition === "TOP"
+                        ? "top-6"
+                        : settings.subtitlePosition === "CENTER"
+                          ? "top-1/2 -translate-y-1/2"
+                          : settings.subtitlePosition === "OBS_SAFE"
+                            ? "bottom-[24%]"
+                            : "bottom-5";
+                    return (
+                      <div
+                        className={`absolute ${posClass} left-1/2 -translate-x-1/2 max-w-[90%] px-3.5 py-1.5 rounded-xl bg-black/80 border border-amber-400/40 pointer-events-none text-center shadow-2xl`}
+                      >
+                        <span className="text-sm sm:text-base font-black uppercase tracking-wide drop-shadow inline-flex flex-wrap justify-center gap-x-1.5">
+                          {words.map((w, idx) => (
+                            <span
+                              key={idx}
+                              className={
+                                idx === activeWordIdx
+                                  ? "text-amber-300 scale-110 transition-transform"
+                                  : "text-white/95"
+                              }
+                            >
+                              {w}
+                            </span>
+                          ))}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   {/* Live On-Screen Animated Callout Banner Preview (Locked inside exact 16:9 video frame with slide-in & slide-out) */}
                   {(() => {
@@ -1659,6 +1668,13 @@ export default function FastEditXStudio() {
               setEffectsOpen(true);
             }}
             fillerWarnings={fillerWarnings}
+            markers={markers}
+            onDeleteMarker={(id) => {
+              if (!selectedJob) return;
+              const next = markers.filter((m) => m.id !== id);
+              setMarkers(next);
+              void saveJobMarkers(selectedJob.id, next).catch(() => {});
+            }}
             isPlaying={isPlaying}
             readOnly={
               selectedJob.status !== "REVIEW" && selectedJob.status !== "COMPLETED"

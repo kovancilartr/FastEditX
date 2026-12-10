@@ -34,6 +34,10 @@ model Preset {
   useChannelLogo     Boolean    @default(false)
   useIntro           Boolean    @default(false)
   useOutro           Boolean    @default(false)
+  bgMusicFile        String?
+  bgMusicVolume      Float      @default(0.14)
+  bgMusicAutoDuck    Boolean    @default(true)
+  colorProfile       String     @default("NATURAL") // NATURAL | CRISP_EDU | WARM_STUDIO | HIGH_CONTRAST
   tiktokHeaderText   String?
   isDefault          Boolean    @default(false)
   createdAt          DateTime   @default(now())
@@ -55,6 +59,7 @@ model VideoJob {
   aiSeoJson          String?
   shortsJson         String?
   extraClipsJson     String?
+  markersJson        String?
   status             String   @default("ANALYZING") // ANALYZING | REVIEW | PENDING | PROCESSING | COMPLETED | FAILED
   progress           Int      @default(0)
   currentStep        String?
@@ -82,6 +87,10 @@ model VideoJob {
   useChannelLogo     Boolean  @default(false)
   useIntro           Boolean  @default(false)
   useOutro           Boolean  @default(false)
+  bgMusicFile        String?
+  bgMusicVolume      Float    @default(0.14)
+  bgMusicAutoDuck    Boolean  @default(true)
+  colorProfile       String   @default("NATURAL")
   tiktokHeaderText   String?
   youtubePath        String?
   youtubeDurationSec Float?
