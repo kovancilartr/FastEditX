@@ -65,6 +65,7 @@ interface NleTimelineDockProps {
   fillerWarnings?: FillerWarningItem[];
   markers?: TimelineMarker[];
   onDeleteMarker?: (id: string) => void;
+  onClearMarkers?: () => void;
   isPlaying?: boolean;
   readOnly?: boolean;
 }
@@ -184,6 +185,7 @@ export function NleTimelineDock({
   fillerWarnings = [],
   markers = [],
   onDeleteMarker,
+  onClearMarkers,
   isPlaying = false,
   readOnly = false,
 }: NleTimelineDockProps) {
@@ -1021,6 +1023,19 @@ export function NleTimelineDock({
             </span>
           </div>
 
+          {!readOnly && markers.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClearMarkers}
+              className="h-7 px-2 text-[11px] text-cyan-300 hover:text-rose-300 hover:bg-rose-500/15 gap-1"
+              title="Tüm işaretçileri temizle (Tekil silme: pime sağ tık veya üzerinde M tuşu)"
+            >
+              📌 Temizle ({markers.length})
+            </Button>
+          )}
+
           {!readOnly && (
             <Button
               type="button"
@@ -1131,15 +1146,20 @@ export function NleTimelineDock({
                     type="button"
                     onMouseDown={(e) => {
                       e.stopPropagation();
-                      onSeek(m.timeSec);
+                      if (e.button === 2) {
+                        e.preventDefault();
+                        onDeleteMarker?.(m.id);
+                      } else if (e.button === 0) {
+                        onSeek(m.timeSec);
+                      }
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       onDeleteMarker?.(m.id);
                     }}
-                    title={`📌 ${m.label} (${fmtTimecode(m.timeSec)}) — Tıkla: git • Sağ tık: sil`}
-                    className={`absolute top-0.5 -translate-x-1/2 w-2.5 h-3 rounded-b-sm ${colorClass} hover:scale-125 transition-transform shadow z-30 cursor-pointer`}
+                    title={`📌 ${m.label} (${fmtTimecode(m.timeSec)}) — Sol tık: git • Sağ tık veya üzerinde [M]: sil`}
+                    className={`absolute top-0 -translate-x-1/2 w-3 h-3.5 rounded-b-sm ${colorClass} hover:bg-rose-400 hover:scale-125 transition-all shadow z-30 cursor-pointer`}
                     style={{ left: `${leftPct}%` }}
                   />
                 );

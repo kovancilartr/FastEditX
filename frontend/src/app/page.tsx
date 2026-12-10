@@ -652,6 +652,15 @@ export default function FastEditXStudio() {
     onAddMarker: () => {
       if (!selectedJob) return;
       const t = Number(videoTime.toFixed(2));
+      // Toggle: if playhead is within ±0.65s of an existing marker, remove it!
+      const nearby = markers.find((m) => Math.abs(m.timeSec - t) <= 0.65);
+      if (nearby) {
+        const next = markers.filter((m) => m.id !== nearby.id);
+        setMarkers(next);
+        void saveJobMarkers(selectedJob.id, next).catch(() => {});
+        setLiveBadge(`📌 İşaret Kaldırıldı (${fmtTimecode(nearby.timeSec)})`);
+        return;
+      }
       const newMarker: TimelineMarker = {
         id: `mk_${Date.now().toString(36)}`,
         timeSec: t,
@@ -1674,6 +1683,11 @@ export default function FastEditXStudio() {
               const next = markers.filter((m) => m.id !== id);
               setMarkers(next);
               void saveJobMarkers(selectedJob.id, next).catch(() => {});
+            }}
+            onClearMarkers={() => {
+              if (!selectedJob) return;
+              setMarkers([]);
+              void saveJobMarkers(selectedJob.id, []).catch(() => {});
             }}
             isPlaying={isPlaying}
             readOnly={
